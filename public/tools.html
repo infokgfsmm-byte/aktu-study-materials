@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Tools — AKTU Study Materials</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="tools">
+  <div id="site-header"></div>
+
+  <section class="page-hero">
+    <div class="container">
+      <div class="breadcrumb"><a href="/index.html">Home</a> <span>→</span> <span>Student Tools</span></div>
+      <h1>Student Tools &amp; Exam Utilities</h1>
+      <p class="sub">SGPA calculator, datesheets, mock tests, admit-card help, 5-year PYQ folders aur college projects — sab kuch ek jagah.</p>
+      <div class="hero-meta">
+        <span class="pill">⚡ Instant</span><span class="pill">🆓 Free</span><span class="pill">🔒 No login</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="container" style="padding-top:34px;padding-bottom:40px">
+    <div class="tools-grid" id="tools-grid">
+      <div class="loading">Loading tools…</div>
+    </div>
+
+    <div class="cta-band" style="margin-top:44px">
+      <div>
+        <h2>Tool kaam nahi kar raha? 💬</h2>
+        <p>Bataiye kaunsa tool aapko chahiye — hum jaldi build karenge. Contact page se message karein.</p>
+      </div>
+      <a class="btn btn-primary" href="/about.html#contact">Request a Tool</a>
+    </div>
+  </div>
+
+  <div id="site-footer"></div>
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      try {
+        const { tools } = await api('/api/tools');
+        $('#tools-grid').innerHTML = tools.map((t) => {
+          const soon = t.status !== 'ready';
+          return `<a class="tool-card" href="${t.url}" ${soon ? 'title="Coming soon"' : ''}>
+            ${soon ? '<span class="badge-soon">Coming soon</span>' : '<span class="arrow">→</span>'}
+            <div class="ic">${t.icon}</div>
+            <h3>${esc(t.name)}</h3>
+            <p>${esc(t.description)}</p>
+          </a>`;
+        }).join('');
+      } catch (e) {
+        $('#tools-grid').innerHTML = `<div class="empty-state">Tools load nahi hue — ${esc(e.message)}</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

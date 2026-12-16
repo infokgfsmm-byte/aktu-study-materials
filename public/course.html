@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browse Course & Semester — AKTU Study Materials</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="course">
+  <div id="site-header"></div>
+
+  <section class="page-hero">
+    <div class="container">
+      <div class="breadcrumb">
+        <a href="/index.html">Home</a> <span>→</span> <span id="crumb-course">Course</span>
+        <span id="crumb-sem-wrap" style="display:none"> <span>→</span> <span id="crumb-sem"></span></span>
+      </div>
+      <h1 id="course-title">Loading…</h1>
+      <p class="sub" id="course-desc">Semester-wise notes, PYQs, model papers, syllabus aur practical files.</p>
+      <div class="hero-meta" id="course-meta"></div>
+    </div>
+  </section>
+
+  <div class="container">
+    <div class="sem-tabs" id="sem-tabs"></div>
+    <div class="section-head">
+      <div>
+        <h2 id="list-heading">Subjects</h2>
+        <p id="list-sub">Subject kholiye — uske saare study material ek hi page par.</p>
+      </div>
+      <a class="link" href="/index.html">← Back to Home</a>
+    </div>
+    <div class="subject-grid" id="subject-grid">
+      <div class="loading">Loading subjects…</div>
+    </div>
+  </div>
+
+  <div id="site-footer"></div>
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      const courseSlug = qs('course') || 'btech';
+      const sem = qs('sem');
+
+      try {
+        const { course, semesters, subjects } = await api('/api/subjects?course=' + encodeURIComponent(courseSlug) + (sem ? '&sem=' + sem : ''));
+
+        document.title = course.name + ' — AKTU Study Materials';
+        $('#crumb-course').textContent = course.name;
+        $('#course-title').textContent = course.name;
+        $('#course-desc').textContent = course.description;
+        $('#course-meta').innerHTML = `
+          <span class="pill">${course.semesters} Semesters</span>
+          <span class="pill">${esc(course.branches || '')}</span>
+          <span class="pill">🗂️ PYQs 2021–2026</span>
+          <span class="pill">✅ Free downloads</span>`;
+
+        /* semester tabs */
+        const tabs = [`<a class="sem-tab ${!sem ? 'active' : ''}" href="/course.html?course=${course.slug}">All</a>`];
+        for (const s of semesters) {
+          tabs.push(`<a class="sem-tab ${String(s.number) === String(sem || '') ? 'active' : ''}"
+            href="/course.html?course=${course.slug}&sem=${s.number}">Sem ${s.number} <small style="opacity:.7">(${s.subject_count})</small></a>`);
+        }
+        $('#sem-tabs').innerHTML = tabs.join('');
+
+        if (sem) {
+          $('#crumb-sem-wrap').style.display = 'inline';
+          $('#crumb-sem').textContent = 'Semester ' + sem;
+          $('#list-heading').textContent = `Semester ${sem} — Subjects`;
+        } else {
+          $('#list-heading').textContent = 'All Subjects';
+        }
+
+        /* subject cards */
+        if (!subjects.length) {
+          $('#subject-grid').innerHTML = `<div class="empty-state"><div class="big">📂</div>Is semester ke subjects abhi add ho rahe hain.</div>`;
+          return;
+        }
+        $('#subject-grid').innerHTML = subjects.map((s) => `
+          <article class="subject-card">
+            <span class="subject-code">${esc(s.code)}</span>
+            <h3>${esc(s.name)}</h3>
+            <p>${esc(s.description || '')}</p>
+            <div class="subject-tags">
+              <span class="tag blue">${s.material_count} files</span>
+              <span class="tag amber">${s.pyq_count} PYQs</span>
+              <span class="tag">Sem ${s.sem}</span>
+            </div>
+            <a class="btn btn-outline btn-sm" href="/subject.html?id=${s.id}">Open Material →</a>
+          </article>`).join('');
+      } catch (e) {
+        $('#course-title').textContent = 'Course nahi mila';
+        $('#subject-grid').innerHTML = `<div class="empty-state"><div class="big">😕</div>${esc(e.message)} — <a href="/index.html">Home par jayein</a></div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

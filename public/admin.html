@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — AKTU Study Materials</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    body { background: #eef2f9; }
+    .admin-top {
+      background: var(--navy); color: #fff; padding: 14px 0; position: sticky; top: 0; z-index: 50;
+      box-shadow: 0 10px 30px -18px rgba(0,0,0,.6);
+    }
+    .admin-top .container { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .admin-top .brand { color: #fff; font-size: 16px; }
+    .admin-tabs { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+    .admin-tab {
+      background: rgba(255,255,255,.08); color: #cbd5e1; border: 0; font-family: inherit; font-weight: 700;
+      font-size: 13.5px; padding: 8px 16px; border-radius: 9px; cursor: pointer;
+    }
+    .admin-tab:hover { background: rgba(255,255,255,.16); color: #fff; }
+    .admin-tab.active { background: var(--brand); color: #fff; }
+    .logout-btn { background: #ef4444; color: #fff; border: 0; font-family: inherit; font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 9px; cursor: pointer; }
+    .admin-main { width: min(1180px, 94%); margin: 28px auto 60px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .panel-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 24px; margin-bottom: 22px; }
+    .panel-card h2 { margin: 0 0 4px; font-size: 19px; font-weight: 850; }
+    .panel-card .hint { color: var(--muted); font-size: 13.5px; margin: 0 0 18px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    .form-grid label { display: block; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #475569; margin-bottom: 5px; }
+    .form-grid input, .form-grid select, .form-grid textarea {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 9px; font-family: inherit;
+      font-size: 14.5px; background: #fff; outline: none;
+    }
+    .form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+    .form-grid textarea { min-height: 90px; resize: vertical; }
+    .form-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    .admin-table-wrap { overflow-x: auto; }
+    table.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .admin-table th {
+      text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+      padding: 10px 12px; background: #f8fafc; border-bottom: 2px solid var(--line); font-weight: 800;
+    }
+    .admin-table td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .admin-table tr:hover td { background: #fafcff; }
+    .pill-file { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .pill-file.yes { background: #dcfce7; color: #166534; }
+    .pill-file.no { background: #f1f5f9; color: #64748b; }
+    .row-actions { display: flex; gap: 6px; }
+    .row-actions button, .row-actions a {
+      font-size: 12.5px; font-weight: 700; padding: 5px 11px; border-radius: 7px; border: 1.5px solid var(--line);
+      background: #fff; color: #334155; cursor: pointer; font-family: inherit; text-decoration: none;
+    }
+    .row-actions a:hover { border-color: var(--brand); color: var(--brand); text-decoration: none; }
+    .row-actions .del:hover { background: #fee2e2; border-color: #fecaca; color: var(--red); }
+    .filters { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .filters select, .filters input {
+      padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 9px; font-family: inherit; font-size: 14px; background: #fff; outline: none;
+    }
+    .filters input { min-width: 220px; }
+    .stats-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .stat-mini { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); }
+    .stat-mini .v { font-size: 25px; font-weight: 900; color: var(--brand-dark); letter-spacing: -.02em; }
+    .stat-mini .k { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    /* login */
+    .login-wrap { min-height: 82vh; display: grid; place-items: center; padding: 30px 16px; }
+    .login-card {
+      width: min(420px, 100%); background: #fff; border: 1px solid var(--line); border-radius: 20px;
+      padding: 34px; box-shadow: 0 30px 60px -30px rgba(15,23,42,.35);
+    }
+    .login-card .mark { width: 54px; height: 54px; border-radius: 14px; background: linear-gradient(135deg,#2563eb,#7c3aed); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 15px; margin-bottom: 16px; }
+    .login-card h1 { font-size: 22px; margin: 0 0 6px; font-weight: 850; }
+    .login-card p { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+    .login-card input {
+      width: 100%; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 10px; font-family: inherit;
+      font-size: 15px; outline: none; margin-bottom: 12px;
+    }
+    .login-card input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(37,99,235,.12); }
+    .login-err { display: none; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; font-size: 13.5px; font-weight: 600; padding: 10px 12px; border-radius: 9px; margin-bottom: 12px; }
+    .login-err.show { display: block; }
+    .login-hint { font-size: 12.5px; color: #94a3b8; margin-top: 14px; line-height: 1.6; }
+    .msg-item { padding: 12px 0; border-top: 1px solid #f1f5f9; font-size: 14px; }
+    .msg-item:first-of-type { border-top: 0; }
+    .msg-item b { font-size: 14.5px; }
+    .msg-item .meta { color: var(--muted); font-size: 12.5px; margin: 2px 0 6px; }
+    .empty-mini { color: var(--muted); font-size: 14px; padding: 16px 0; }
+    @media (max-width: 720px) { .admin-tabs { margin-left: 0; width: 100%; } }
+  </style>
+</head>
+<body>
+  <!-- ============ LOGIN ============ -->
+  <div class="login-wrap" id="login-view">
+    <div class="login-card">
+      <div class="mark">ADMIN</div>
+      <h1>Staff Login</h1>
+      <p>Background me files, subjects aur updates manage karne ke liye admin token daalein.</p>
+      <div class="login-err" id="login-err"></div>
+      <input type="password" id="login-token" placeholder="Admin token…" autocomplete="current-password" />
+      <button class="btn btn-primary btn-block" id="login-btn">Login →</button>
+      <div class="login-hint">Default token: <code>aktu-admin-2026</code> (env var <code>ADMIN_TOKEN</code> se badal sakte hain). Server ke <code>server.js</code> me dekhein.</div>
+    </div>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <div id="app-view" style="display:none">
+    <div class="admin-top">
+      <div class="container">
+        <a class="brand" href="/index.html" style="text-decoration:none">
+          <span class="brand-mark">AKTU</span>
+          <span style="font-weight:800">Admin Panel</span>
+        </a>
+        <div class="admin-tabs">
+          <button class="admin-tab active" data-tab="dashboard">📊 Dashboard</button>
+          <button class="admin-tab" data-tab="files">📁 Files</button>
+          <button class="admin-tab" data-tab="subjects">📚 Subjects</button>
+          <button class="admin-tab" data-tab="updates">📣 Updates</button>
+          <button class="admin-tab" data-tab="messages">💬 Messages</button>
+        </div>
+        <button class="logout-btn" id="logout-btn">Logout</button>
+      </div>
+    </div>
+
+    <main class="admin-main">
+      <!-- DASHBOARD -->
+      <section class="tab-panel active" id="tab-dashboard">
+        <div class="stats-cards" id="dash-stats"></div>
+        <div class="panel-card">
+          <h2>💬 Recent contact messages</h2>
+          <p class="hint">Contact form se aaye latest messages.</p>
+          <div id="dash-messages" class="empty-mini">Loading…</div>
+        </div>
+      </section>
+
+      <!-- FILES -->
+      <section class="tab-panel" id="tab-files">
+        <div class="panel-card">
+          <h2 id="file-form-title">⬆️ Upload study file</h2>
+          <p class="hint">Course → Semester → Subject chuniye, details bhariye aur file attach karein (PDF/DOCX/XLSX/PPTX/ZIP, max 60 MB). File ke bina bhi entry ban sakti hai (demo placeholder).</p>
+          <form id="material-form">
+            <div class="form-grid">
+              <div><label>Course</label>
+                <select id="mf-course" required><option value="">— Select —</option></select></div>
+              <div><label>Semester</label>
+                <select id="mf-sem" required><option value="">— Select —</option></select></div>
+              <div><label>Subject</label>
+                <select id="mf-subject" required><option value="">— Select —</option></select></div>
+              <div><label>Material type</label>
+                <select id="mf-type" required>
+                  <option>Notes</option><option>PYQ</option><option>Model Paper</option>
+                  <option>Syllabus</option><option>Practical</option><option>Lab Manual</option>
+                  <option>Case Study</option><option>Quantum</option><option>Other</option>
+                </select></div>
+              <div><label>Title *</label><input id="mf-title" type="text" placeholder="e.g. Unit-wise Notes (All Units)" required /></div>
+              <div><label>Session / Year</label><input id="mf-year" type="text" placeholder="2025-26" value="2025-26" /></div>
+              <div class="full"><label>File (optional — PDF waghera)</label><input id="mf-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt" /></div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="mf-submit">⬆ Upload & Save</button>
+              <button class="btn btn-outline" type="button" id="mf-cancel" style="display:none">Cancel edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-card">
+          <h2>🗂️ Manage files</h2>
+          <p class="hint">Sabhi material entries — filter, edit ya delete karein. "Uploaded" matlab asli file backend me maujood hai.</p>
+          <div class="filters">
+            <select id="flt-course"><option value="">All courses</option></select>
+            <select id="flt-sem"><option value="">All semesters</option></select>
+            <input id="flt-q" type="search" placeholder="Search subject / title…" />
+            <button class="btn btn-outline btn-sm" id="flt-go" type="button">Search</button>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>#</th><th>Subject</th><th>Type</th><th>Title</th><th>File</th><th>Downloads</th><th>Actions</th></tr></thead>
+              <tbody id="files-tbody"><tr><td colspan="7" class="empty-mini">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUBJECTS -->
+      <section class="tab-panel" id="tab-subjects">
+        <div class="panel-card">
+          <h2>➕ Add new subject</h2>
+          <p class="hint">Kisi bhi course ke semester me naya subject add karein — phir us par files upload kar sakte hain.</p>
+          <form id="subject-form">
+            <div class="form-grid">
+              <div><label>Course</label>
+                <select id="sf-course" required><option value="">— Select —</option></select></div>
+              <div><label>Semester</label>
+                <select id="sf-sem" required><option value="">— Select —</option></select></div>
+              <div><label>Subject code *</label><input id="sf-code" type="text" placeholder="e.g. KCS509" required /></div>
+              <div><label>Subject name *</label><input id="sf-name" type="text" placeholder="e.g. Renewable Energy Sources" required /></div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">＋ Add Subject</button>
+            </div>
+          </form>
+        </div>
+        <div class="panel-card">
+          <h2>📖 Subjects list</h2>
+          <p class="hint">Course + semester filter se subjects dekhein.</p>
+          <div class="filters">
+            <select id="sf2-course"><option value="">All courses</option></select>
+            <select id="sf2-sem"><option value="">All semesters</option></select>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Code</th><th>Name</th><th>Course</th><th>Sem</th><th>Files</th><th>Open</th></tr></thead>
+              <tbody id="subjects-tbody"><tr><td colspan="6" class="empty-mini">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- UPDATES -->
+      <section class="tab-panel" id="tab-updates">
+        <div class="panel-card">
+          <h2 id="upd-form-title">📣 Post new update</h2>
+          <p class="hint">Exam notice, result, circular, syllabus ya admission update — site ke Updates page par turant dikhega.</p>
+          <form id="update-form">
+            <div class="form-grid">
+              <div><label>Date *</label><input id="uf-date" type="date" required /></div>
+              <div><label>Tag *</label>
+                <select id="uf-tag" required>
+                  <option>Exam</option><option>Result</option><option>Circular</option>
+                  <option>Syllabus</option><option>Admission</option><option>Notice</option>
+                </select></div>
+              <div class="full"><label>Title *</label><input id="uf-title" type="text" placeholder="e.g. AKTU Exam Datesheet Released" required /></div>
+              <div class="full"><label>Body *</label><textarea id="uf-body" placeholder="Poora notice likhein…" required></textarea></div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="uf-submit">Publish Update</button>
+              <button class="btn btn-outline" type="button" id="uf-cancel" style="display:none">Cancel edit</button>
+            </div>
+          </form>
+        </div>
+        <div class="panel-card">
+          <h2>🗂️ All updates</h2>
+          <p class="hint">Published updates manage karein.</p>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Date</th><th>Tag</th><th>Title</th><th>Actions</th></tr></thead>
+              <tbody id="updates-tbody"><tr><td colspan="4" class="empty-mini">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- MESSAGES -->
+      <section class="tab-panel" id="tab-messages">
+        <div class="panel-card">
+          <h2>💬 Contact inbox</h2>
+          <p class="hint">Contact form se aaye sab messages.</p>
+          <div id="messages-list" class="empty-mini">Loading…</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    /* ================= auth ================= */
+    let TOKEN = sessionStorage.getItem('aktu_admin_token') || '';
+
+    async function adminFetch(path, { method = 'GET', body } = {}) {
+      const opts = { method, headers: { 'x-admin-token': TOKEN } };
+      if (body instanceof FormData) opts.body = body;
+      else if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+      const res = await fetch(path, opts);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function showApp() {
+      $('#login-view').style.display = 'none';
+      $('#app-view').style.display = '';
+      loadDashboard(); loadFiles(); loadSubjectFilters(); loadSubjects(); loadUpdates(); loadMessages();
+    }
+
+    $('#login-btn').onclick = async () => {
+      const err = $('#login-err');
+      err.classList.remove('show');
+      try {
+        const out = await adminFetch('/api/admin/login', { method: 'POST', body: { token: $('#login-token').value.trim() } });
+        TOKEN = out.token;
+        sessionStorage.setItem('aktu_admin_token', TOKEN);
+        showApp();
+      } catch (e) {
+        err.textContent = '❌ ' + e.message;
+        err.classList.add('show');
+      }
+    };
+    $('#login-token').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#login-btn').click(); });
+    $('#logout-btn').onclick = () => { sessionStorage.removeItem('aktu_admin_token'); TOKEN = ''; location.reload(); };
+
+    /* ================= tabs ================= */
+    $$('.admin-tab').forEach((b) => b.onclick = () => {
+      $$('.admin-tab').forEach((x) => x.classList.remove('active'));
+      $$('.tab-panel').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      $('#tab-' + b.dataset.tab).classList.add('active');
+    });
+
+    /* ================= cascade helpers ================= */
+    let ALL_COURSES = [];
+    async function fillCourseSelect(sel, withAll = false) {
+      const { courses } = await api('/api/courses');
+      ALL_COURSES = courses;
+      sel.innerHTML = (withAll ? '<option value="">All courses</option>' : '<option value="">— Select —</option>') +
+        courses.map((c) => `<option value="${c.slug}">${c.icon} ${esc(c.short)} — ${esc(c.name)}</option>`).join('');
+    }
+    async function fillSemSelect(sel, slug, withAll = false) {
+      sel.innerHTML = '<option value="">Loading…</option>';
+      if (!slug) { sel.innerHTML = '<option value="">— Select —</option>'; return; }
+      const { semesters } = await api('/api/courses/' + slug);
+      sel.innerHTML = (withAll ? '<option value="">All semesters</option>' : '<option value="">— Select —</option>') +
+        semesters.map((s) => `<option value="${s.number}">Semester ${s.number} (${s.subject_count})</option>`).join('');
+    }
+    async function fillSubjectSelect(sel, slug, sem) {
+      sel.innerHTML = '<option value="">Loading…</option>';
+      if (!slug || !sem) { sel.innerHTML = '<option value="">— Select —</option>'; return; }
+      const { subjects } = await api(`/api/subjects?course=${slug}&sem=${sem}`);
+      sel.innerHTML = '<option value="">— Select —</option>' +
+        subjects.map((s) => `<option value="${s.id}">${esc(s.code)} — ${esc(s.name)}</option>`).join('');
+    }
+
+    /* ================= dashboard ================= */
+    async function loadDashboard() {
+      try {
+        const { stats, messages } = await adminFetch('/api/admin/overview');
+        const cards = [
+          ['Courses', stats.courses], ['Subjects', stats.subjects], ['Total files', stats.materials],
+          ['Uploaded files', stats.uploaded], ['Updates', stats.updates], ['Messages', stats.messages]
+        ];
+        $('#dash-stats').innerHTML = cards.map(([k, v]) => `<div class="stat-mini"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+        $('#dash-messages').innerHTML = messages.length ? messages.map((m) => `
+          <div class="msg-item"><b>${esc(m.name)}</b> <span class="meta">· ${esc(m.email)} · ${esc(m.created_at)}</span>
+          <div>${esc(m.message)}</div></div>`).join('') : 'Abhi koi message nahi.';
+      } catch (e) { toast('Dashboard: ' + e.message); }
+    }
+
+    /* ================= files ================= */
+    let editingMaterialId = null;
+
+    async function loadFiles() {
+      const course = $('#flt-course').value, sem = $('#flt-sem').value, q = $('#flt-q').value.trim();
+      const params = new URLSearchParams();
+      if (course) params.set('course', course);
+      if (sem) params.set('sem', sem);
+      if (q) params.set('q', q);
+      try {
+        const { materials } = await adminFetch('/api/admin/materials?' + params);
+        $('#files-tbody').innerHTML = materials.length ? materials.map((m) => `
+          <tr>
+            <td>${m.id}</td>
+            <td><b>${esc(m.code)}</b> — ${esc(m.subject_name)}<br/><span style="color:var(--muted);font-size:12.5px">${esc(m.course_short)} · Sem ${m.sem}</span></td>
+            <td><span class="tag blue">${esc(m.type)}</span></td>
+            <td>${esc(m.title)}<br/><span style="color:var(--muted);font-size:12.5px">${esc(m.year || '')} · ${esc(m.size || '—')}</span></td>
+            <td>${m.file_path
+              ? `<span class="pill-file yes" title="${esc(m.file_name || '')}">⬆ Uploaded</span>`
+              : `<span class="pill-file no">Demo</span>`}</td>
+            <td>${m.downloads}</td>
+            <td><div class="row-actions">
+              <a href="/api/materials/${m.id}/download" target="_blank">Download</a>
+              <button data-edit="${m.id}">Edit</button>
+              <button class="del" data-del="${m.id}">Delete</button>
+            </div></td>
+          </tr>`).join('') : '<tr><td colspan="7" class="empty-mini">Koi material nahi mila — upar se upload karein.</td></tr>';
+
+        $$('#files-tbody [data-del]').forEach((b) => b.onclick = async () => {
+          if (!confirm('Ye material delete karein? Attached file bhi delete ho jayegi.')) return;
+          try { await adminFetch('/api/admin/materials/' + b.dataset.del, { method: 'DELETE' }); toast('Deleted ✅'); loadFiles(); loadDashboard(); }
+          catch (e) { toast('Error: ' + e.message); }
+        });
+        $$('#files-tbody [data-edit]').forEach((b) => b.onclick = () => {
+          const m = materials.find((x) => String(x.id) === b.dataset.edit);
+          if (!m) return;
+          editingMaterialId = m.id;
+          $('#file-form-title').textContent = `✏️ Edit material #${m.id}`;
+          $('#mf-title').value = m.title;
+          $('#mf-type').value = m.type;
+          $('#mf-year').value = m.year || '';
+          $('#mf-submit').textContent = '💾 Update';
+          $('#mf-cancel').style.display = '';
+          $('#mf-file').value = '';
+          (async () => {
+            await fillCourseSelect($('#mf-course'));
+            $('#mf-course').value = m.course_slug;
+            await fillSemSelect($('#mf-sem'), m.course_slug);
+            $('#mf-sem').value = m.sem;
+            await fillSubjectSelect($('#mf-subject'), m.course_slug, m.sem);
+            $('#mf-subject').value = m.subject_id;
+            $('#material-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          })();
+        });
+      } catch (e) { $('#files-tbody').innerHTML = `<tr><td colspan="7" class="empty-mini">Error: ${esc(e.message)}</td></tr>`; }
+    }
+
+    $('#mf-course').onchange = () => fillSemSelect($('#mf-sem'), $('#mf-course').value);
+    $('#mf-sem').onchange = () => fillSubjectSelect($('#mf-subject'), $('#mf-course').value, $('#mf-sem').value);
+    $('#flt-course').onchange = () => fillSemSelect($('#flt-sem'), $('#flt-course').value, true).then(loadFiles);
+    $('#flt-sem').onchange = loadFiles;
+    $('#flt-go').onclick = loadFiles;
+    $('#flt-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadFiles(); });
+
+    function resetMaterialForm() {
+      editingMaterialId = null;
+      $('#material-form').reset();
+      $('#mf-year').value = '2025-26';
+      $('#file-form-title').textContent = '⬆️ Upload study file';
+      $('#mf-submit').textContent = '⬆ Upload & Save';
+      $('#mf-cancel').style.display = 'none';
+      $('#mf-sem').innerHTML = '<option value="">— Select —</option>';
+      $('#mf-subject').innerHTML = '<option value="">— Select —</option>';
+    }
+    $('#mf-cancel').onclick = resetMaterialForm;
+
+    $('#material-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData();
+      fd.append('subject_id', $('#mf-subject').value);
+      fd.append('type', $('#mf-type').value);
+      fd.append('title', $('#mf-title').value.trim());
+      fd.append('year', $('#mf-year').value.trim() || '2025-26');
+      const file = $('#mf-file').files[0];
+      if (file) fd.append('file', file);
+      try {
+        if (editingMaterialId) {
+          await adminFetch('/api/admin/materials/' + editingMaterialId, { method: 'PUT', body: fd });
+          toast('Material updated ✅');
+        } else {
+          const out = await adminFetch('/api/admin/materials', { method: 'POST', body: fd });
+          toast(out.hasFile ? 'File upload ho gayi ✅' : 'Entry ban gayi (demo) ✅');
+        }
+        resetMaterialForm();
+        loadFiles(); loadDashboard();
+      } catch (err) { toast('Error: ' + err.message); }
+    };
+
+    /* ================= subjects ================= */
+    async function loadSubjectFilters() {
+      await fillCourseSelect($('#sf2-course'), true);
+      await fillSemSelect($('#sf2-sem'), $('#sf2-course').value, true);
+      await fillCourseSelect($('#sf-course'));
+    }
+    $('#sf2-course').onchange = async () => { await fillSemSelect($('#sf2-sem'), $('#sf2-course').value, true); loadSubjects(); };
+    $('#sf2-sem').onchange = loadSubjects;
+    $('#sf-course').onchange = () => fillSemSelect($('#sf-sem'), $('#sf-course').value);
+
+    async function loadSubjects() {
+      const course = $('#sf2-course').value, sem = $('#sf2-sem').value;
+      const params = new URLSearchParams();
+      if (course) params.set('course', course);
+      if (sem) params.set('sem', sem);
+      try {
+        const { subjects } = await api('/api/subjects' + (params.toString() ? '?' + params : ''));
+        $('#subjects-tbody').innerHTML = subjects.length ? subjects.map((s) => `
+          <tr>
+            <td><b>${esc(s.code)}</b></td>
+            <td>${esc(s.name)}</td>
+            <td>${esc(s.course_short || s.course_slug || '')}</td>
+            <td>${s.sem}</td>
+            <td>${s.material_count}</td>
+            <td><div class="row-actions"><a href="/subject.html?id=${s.id}">Open</a></div></td>
+          </tr>`).join('') : '<tr><td colspan="6" class="empty-mini">Koi subject nahi mila.</td></tr>';
+      } catch (e) { $('#subjects-tbody').innerHTML = `<tr><td colspan="6" class="empty-mini">Error: ${esc(e.message)}</td></tr>`; }
+    }
+
+    $('#subject-form').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await adminFetch('/api/admin/subjects', { method: 'POST', body: {
+          course_slug: $('#sf-course').value, sem: Number($('#sf-sem').value),
+          code: $('#sf-code').value.trim(), name: $('#sf-name').value.trim()
+        }});
+        toast('Subject add ho gaya ✅');
+        e.target.reset();
+        loadSubjects();
+        // refresh file-form cascade too
+        fillCourseSelect($('#mf-course'));
+      } catch (err) { toast('Error: ' + err.message); }
+    };
+
+    /* ================= updates ================= */
+    let editingUpdateId = null;
+    $('#uf-date').value = new Date().toISOString().slice(0, 10);
+
+    async function loadUpdates() {
+      try {
+        const { updates } = await adminFetch('/api/admin/updates');
+        $('#updates-tbody').innerHTML = updates.length ? updates.map((u) => `
+          <tr>
+            <td>${esc(u.date)}</td>
+            <td><span class="u-tag ${esc(u.tag)}">${esc(u.tag)}</span></td>
+            <td><b>${esc(u.title)}</b><br/><span style="color:var(--muted);font-size:12.5px">${esc(u.body.slice(0, 110))}…</span></td>
+            <td><div class="row-actions">
+              <button data-edit="${u.id}">Edit</button>
+              <button class="del" data-del="${u.id}">Delete</button>
+            </div></td>
+          </tr>`).join('') : '<tr><td colspan="4" class="empty-mini">Koi update nahi.</td></tr>';
+
+        $$('#updates-tbody [data-del]').forEach((b) => b.onclick = async () => {
+          if (!confirm('Ye update delete karein?')) return;
+          try { await adminFetch('/api/admin/updates/' + b.dataset.del, { method: 'DELETE' }); toast('Deleted ✅'); loadUpdates(); loadDashboard(); }
+          catch (e) { toast('Error: ' + e.message); }
+        });
+        $$('#updates-tbody [data-edit]').forEach((b) => b.onclick = () => {
+          const u = updates.find((x) => String(x.id) === b.dataset.edit);
+          if (!u) return;
+          editingUpdateId = u.id;
+          $('#upd-form-title').textContent = `✏️ Edit update #${u.id}`;
+          $('#uf-date').value = u.date;
+          $('#uf-tag').value = u.tag;
+          $('#uf-title').value = u.title;
+          $('#uf-body').value = u.body;
+          $('#uf-submit').textContent = '💾 Save Changes';
+          $('#uf-cancel').style.display = '';
+          $('#update-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      } catch (e) { $('#updates-tbody').innerHTML = `<tr><td colspan="4" class="empty-mini">Error: ${esc(e.message)}</td></tr>`; }
+    }
+
+    function resetUpdateForm() {
+      editingUpdateId = null;
+      $('#update-form').reset();
+      $('#uf-date').value = new Date().toISOString().slice(0, 10);
+      $('#upd-form-title').textContent = '📣 Post new update';
+      $('#uf-submit').textContent = 'Publish Update';
+      $('#uf-cancel').style.display = 'none';
+    }
+    $('#uf-cancel').onclick = resetUpdateForm;
+
+    $('#update-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const payload = { date: $('#uf-date').value, tag: $('#uf-tag').value, title: $('#uf-title').value.trim(), body: $('#uf-body').value.trim() };
+      try {
+        if (editingUpdateId) {
+          await adminFetch('/api/admin/updates/' + editingUpdateId, { method: 'PUT', body: payload });
+          toast('Update saved ✅');
+        } else {
+          await adminFetch('/api/admin/updates', { method: 'POST', body: payload });
+          toast('Update published ✅');
+        }
+        resetUpdateForm();
+        loadUpdates(); loadDashboard();
+      } catch (err) { toast('Error: ' + err.message); }
+    };
+
+    /* ================= messages ================= */
+    async function loadMessages() {
+      try {
+        const { messages } = await adminFetch('/api/admin/messages');
+        $('#messages-list').innerHTML = messages.length ? messages.map((m) => `
+          <div class="msg-item"><b>${esc(m.name)}</b> <span class="meta">· ${esc(m.email)} · ${esc(m.created_at)}</span>
+          <div>${esc(m.message)}</div></div>`).join('') : 'Abhi koi message nahi.';
+      } catch (e) { $('#messages-list').textContent = 'Error: ' + e.message; }
+    }
+
+    /* ================= boot ================= */
+    (async () => {
+      if (TOKEN) {
+        try { await adminFetch('/api/admin/overview'); showApp(); return; } catch (e) { TOKEN = ''; sessionStorage.removeItem('aktu_admin_token'); }
+      }
+      $('#login-view').style.display = '';
+    })();
+  </script>
+</body>
+</html>

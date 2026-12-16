@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SGPA Calculator — AKTU Study Materials</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="sgpa">
+  <div id="site-header"></div>
+
+  <section class="page-hero">
+    <div class="container">
+      <div class="breadcrumb"><a href="/index.html">Home</a> <span>→</span> <a href="/tools.html">Tools</a> <span>→</span> <span>SGPA Calculator</span></div>
+      <h1>SGPA Calculator</h1>
+      <p class="sub">Har subject ka grade aur credit daaliye — server aapka SGPA, percentage aur result remark turant nikalega.</p>
+      <div class="hero-meta">
+        <span class="pill">AKTU 10-point grading</span>
+        <span class="pill">O=10 · A+=9 · A=8 · B+=7 · B=6 · C=5 · P=4 · F=0</span>
+        <span class="pill">SGPA × 9.5 ≈ %</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="container" style="padding-top:34px;padding-bottom:40px">
+    <div class="tool-panel">
+      <div class="panel-head">
+        <h2>📝 Enter your subjects</h2>
+        <p>Default me 6 subjects diye hain — rows add/remove kar sakte hain.</p>
+      </div>
+      <div class="panel-body">
+        <table class="sgpa-table">
+          <thead>
+            <tr>
+              <th class="col-idx">#</th>
+              <th>Subject</th>
+              <th class="col-cred">Credits</th>
+              <th class="col-grade">Grade</th>
+              <th class="col-rm"></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+
+        <div class="sgpa-actions">
+          <button class="btn btn-outline btn-sm" id="add-row">＋ Add Subject</button>
+          <button class="btn btn-primary" id="calc">⚡ Calculate SGPA</button>
+          <button class="btn btn-outline btn-sm" id="reset">↺ Reset</button>
+        </div>
+
+        <div class="grade-legend">
+          <span>O = 10 (Outstanding)</span><span>A+ = 9</span><span>A = 8</span><span>B+ = 7</span>
+          <span>B = 6</span><span>C = 5</span><span>P = 4 (Pass)</span><span>F = 0 (Fail)</span>
+        </div>
+
+        <div class="sgpa-result" id="result">
+          <div class="cell"><div class="k">SGPA</div><div class="v" id="r-sgpa">—</div><div class="n" id="r-remark"></div></div>
+          <div class="cell"><div class="k">Approx. Percentage</div><div class="v" id="r-pct">—</div><div class="n">SGPA × 9.5 (indicative)</div></div>
+          <div class="cell"><div class="k">Total Credits</div><div class="v" id="r-credits">—</div><div class="n" id="r-failed"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head" style="margin-top:44px">
+      <div><h2>SGPA se Percentage ka formula</h2></div>
+    </div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="n">1</div>
+        <h3>Grade Point × Credit</h3>
+        <p>Har subject ka (grade point × credit) nikaliye — phir sabka sum kijiye.</p>
+      </div>
+      <div class="step-card">
+        <div class="n">2</div>
+        <h3>Total Credits se divide</h3>
+        <p>SGPA = Σ(grade point × credit) ÷ Σ(credits). Ye aapka semester SGPA hai.</p>
+      </div>
+      <div class="step-card">
+        <div class="n">3</div>
+        <h3>Percentage ke liye ×9.5</h3>
+        <p>AKTU me aam taur par percentage ≈ SGPA × 9.5 liya jata hai (indicative only).</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="site-footer"></div>
+  <script src="/js/app.js"></script>
+  <script>
+    const GRADES = ['O', 'A+', 'A', 'B+', 'B', 'C', 'P', 'F'];
+    const DEFAULTS = [
+      { name: 'Subject 1', credit: 4, grade: 'A' },
+      { name: 'Subject 2', credit: 4, grade: 'A+' },
+      { name: 'Subject 3', credit: 3, grade: 'O' },
+      { name: 'Subject 4', credit: 3, grade: 'B+' },
+      { name: 'Subject 5', credit: 2, grade: 'A' },
+      { name: 'Subject 6', credit: 2, grade: 'A+' }
+    ];
+
+    function rowHtml(i, data = {}) {
+      const opts = GRADES.map((g) => `<option value="${g}" ${g === (data.grade || 'A') ? 'selected' : ''}>${g}</option>`).join('');
+      return `<tr>
+        <td class="col-idx">${i}</td>
+        <td><input type="text" class="s-name" placeholder="Subject name (optional)" value="${esc(data.name || '')}" /></td>
+        <td class="col-cred"><input type="number" class="s-cred" min="1" max="10" step="1" value="${data.credit || 4}" /></td>
+        <td class="col-grade"><select class="s-grade">${opts}</select></td>
+        <td class="col-rm"><button class="rm-btn" title="Remove">×</button></td>
+      </tr>`;
+    }
+
+    function renumber() {
+      $$('#rows tr').forEach((tr, i) => { tr.querySelector('.col-idx').textContent = i + 1; });
+    }
+
+    function bindRows() {
+      $$('#rows .rm-btn').forEach((b) => {
+        b.onclick = () => {
+          if ($$('#rows tr').length <= 1) { toast('At least 1 subject required'); return; }
+          b.closest('tr').remove();
+          renumber();
+        };
+      });
+    }
+
+    function addRow(data) {
+      const tb = $('#rows');
+      tb.insertAdjacentHTML('beforeend', rowHtml(tb.children.length + 1, data));
+      bindRows();
+    }
+
+    $('#add-row').onclick = () => addRow({ grade: 'A', credit: 4 });
+    $('#reset').onclick = () => {
+      $('#rows').innerHTML = '';
+      DEFAULTS.forEach((d) => addRow(d));
+      $('#result').classList.remove('show');
+    };
+
+    $('#calc').onclick = async () => {
+      const subjects = $$('#rows tr').map((tr) => ({
+        credit: Number(tr.querySelector('.s-cred').value),
+        grade: tr.querySelector('.s-grade').value
+      }));
+      try {
+        const out = await api('/api/sgpa', { method: 'POST', body: { subjects } });
+        $('#r-sgpa').textContent = out.sgpa.toFixed(2);
+        $('#r-pct').textContent = out.percentage + '%';
+        $('#r-credits').textContent = out.totalCredits;
+        $('#r-remark').textContent = out.remark;
+        $('#r-failed').textContent = out.failed ? `⚠️ ${out.failed} failed paper(s)` : '✅ All subjects passed';
+        $('#result').classList.add('show');
+        $('#result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (e) {
+        toast('Error: ' + e.message);
+      }
+    };
+
+    DEFAULTS.forEach((d) => addRow(d));
+  </script>
+</body>
+</html>
